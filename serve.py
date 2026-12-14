@@ -13,6 +13,7 @@ PORT = 2444
 server = FastAPI()
 templates = Jinja2Templates(directory="templates")
 
+# TODO: make request to site/clipoftheweek/clip.html and inject into head tags
 @server.get("/clipoftheweek/clip")
 def get_clip(
     request:Request,
