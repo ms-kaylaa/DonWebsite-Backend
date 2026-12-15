@@ -123,6 +123,17 @@ def get_clip(
         "theme-color": "#000000" if not isyear else "#ff0095"
     }
 
+    def kaylatag():
+        clipmetadata["theme-color"] = "#ff5b9f"
+    tageffects = {
+        "kayla": kaylatag
+    }
+
+    if "tags" in thisclip:
+        for tag in thisclip["tags"]:
+            if tag in tageffects:
+                tageffects[tag]()
+
     for prop, value in clipmetadata.items():
         tag = soup.new_tag(
             "meta",
