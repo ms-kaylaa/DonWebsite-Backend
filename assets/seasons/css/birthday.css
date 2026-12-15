@@ -1,0 +1,6 @@
+:root {
+    --gradient-top: rgb(173, 84, 154);
+    --gradient-bottom: rgb(189, 77, 12);
+
+    --hue-rotation: -30deg;
+}

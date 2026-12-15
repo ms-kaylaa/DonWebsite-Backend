@@ -1,0 +1,40 @@
+{
+    "seasonEffects": {
+        "winter": {
+            "css": [ "winter.css" ],
+
+            "darcyImage": "darcy-christmas.gif",
+            "overlayImage": "snow.gif",
+            "jingleOverride": "darcys-jingle-winter.ogg"
+        },
+        "spring": {
+            "css": [ "spring.css" ],
+            
+            "overlayImage": "petals.gif",
+
+            "timmyFolderOverride": "short"
+        },
+        "summer": {
+            "css": [ "summer.css" ],
+
+            "overlayImage": "fire.gif",
+
+            "timmyFolderOverride": "short"
+        },
+        "fall": {
+            "css": [ "fall.css" ],
+
+            "overlayImage": "leaves.gif"
+        },
+
+        "birthday": {
+            "css": [ "birthday.css" ],
+
+            "darcyImage": "darcyfart.gif",
+            "overlayImage": "streamers.gif",
+            "jingleOverride": "darcys-jingle-birthday.mp3",
+
+            "timmyFolderOverride": "birthday"
+        }
+    }
+}

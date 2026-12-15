@@ -1,0 +1,6 @@
+:root {
+    --gradient-bottom: rgb(255, 89, 48);
+
+    --hue-rotation: -10deg;
+    --overlay-opacity: 100%;
+}

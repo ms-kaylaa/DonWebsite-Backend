@@ -1,0 +1,23 @@
+.overlay {
+    position:fixed;
+        left:0px;
+        top:0px;
+
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+
+    z-index: -1;
+
+    pointer-events: none;
+    opacity: var(--overlay-opacity);
+}
+@media (max-width: 1000px) {
+    .overlay {
+        object-fit: cover;
+    }
+}
+
+html {
+    filter: hue-rotate(var(--hue-rotation));
+}

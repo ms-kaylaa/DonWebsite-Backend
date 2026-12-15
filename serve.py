@@ -1,21 +1,83 @@
+import seasons
+
 import uvicorn
 import logging
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Response
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from bs4 import BeautifulSoup
-import httpx
 
 import json
 import os
+
+from pathlib import Path
 
 PORT = 2444
 
 server = FastAPI()
 
-# TODO: make request to site/clipoftheweek/clip.html and inject into head tags
+ASSETS = Path("./assets")
+SITE = Path("./site")
+
+@server.get("/shared/css/style.css")
+def get_style():
+    BASE_STYLE = (ASSETS / "css/style.css").read_text(encoding="utf-8")
+
+    SEASONS_BASE = (ASSETS / "seasons/seasonsbase.css").read_text(encoding="utf-8")
+
+    APPLYING = []
+    for css in seasons.getseasondata()["css"]:
+        APPLYING.append(
+            (ASSETS / f"seasons/css/{css}").read_text(encoding="utf-8")
+        )
+
+    css = f"""{BASE_STYLE}
+
+@layer seasonbase {{
+    {SEASONS_BASE}
+}}
+
+@layer season {{
+    {"\n".join(APPLYING)}
+}}
+"""
+
+    return Response(css, media_type="text/css")
+    
+@server.get("/home")
+@server.get("/home/")
+def get_home():
+    print("hi")
+    homepage = (SITE / "home/index.html").read_text(encoding="utf-8")
+
+    soup = BeautifulSoup(homepage, "html.parser")
+    fx = seasons.getseasondata()
+
+    darcy = soup.find(id="darcy")
+    if not darcy:
+        return HTMLResponse(homepage)
+
+    if "darcyImage" in fx:
+        darcy["src"] = f"img/darcy/{fx["darcyImage"]}"
+
+    if "overlayImage" in fx:
+        overlay = soup.find(id="overlay")
+        overlay["src"] = f"img/overlays/{fx["overlayImage"]}"
+
+    jingle = soup.new_tag("page-jingle")
+    jingle["volume"] = 0.3
+    if "jingleOverride" in fx:
+        # <page-jingle src="sound/darcys-jingle-winter.ogg" volume="0.3"></page-jingle>
+        jingle["src"] = f"sound/{fx["jingleOverride"]}"
+    else:
+        jingle["src"] = f"sound/darcys-jingle.mp3"
+
+    soup.body.append(jingle)
+
+    return HTMLResponse(str(soup))
+
 @server.get("/clipoftheweek/clip")
 def get_clip(
     request:Request,

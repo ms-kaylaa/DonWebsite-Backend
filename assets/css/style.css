@@ -1,0 +1,72 @@
+@layer base, seasonbase, season;
+
+@import "fonts.css";
+@import "ads.css";
+
+@layer base {
+    :root {
+        --gradient-top: white;
+        --gradient-bottom: #ffae6b;
+
+        --hue-rotate: 0deg;
+        --overlay-opacity: 10%;
+    }
+
+    html {
+        margin: 0;
+        padding: 0;
+    }
+    html::before {
+        content: "";
+
+        position: fixed;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100lvh;
+
+        background-image: linear-gradient(var(--gradient-top), var(--gradient-bottom));
+        z-index: -1;
+    }
+
+    body {
+        background-color: var(--gradient-bottom);
+
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        justify-items: center;
+
+        /* text options here! */
+        text-align: center;
+        text-shadow: 2px 2px 2px rgba(0, 0, 0, 0.555);
+        color: rgb(255, 102, 0);
+
+        /* font settings here! */
+        font-family: "comic sans";
+        font-size: 20px;
+
+        margin: 0;
+        margin-bottom: 25%;
+    }
+
+    h1 {
+        /* text outline */
+        -webkit-text-stroke: 1px white;
+        font-weight: bolder; /* not sure this does anything? */
+    }
+    .subheader {
+        color: purple;
+    }
+
+    hr {
+        /* makes the horizontal line a bit shorter */
+        width: 60%;
+        color: black;
+    }
+
+    body > p {
+        margin-left: 15vw;
+        margin-right: 15vw;
+    }
+}

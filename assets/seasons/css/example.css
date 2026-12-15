@@ -1,0 +1,33 @@
+/* example for how to construct your own seasonal stylesheet */
+/* the main bulk of this is going to just be replacing variables courtesy of yours truly */
+/* but! this is imported at a level higher than the normal style.css, so any other changes you make will be accepted */
+
+:root {
+    /* you don't need to fill out EVERY variable! if you're satisfied with its default value, you're fine to not redeclare it */
+
+    /* determines the top of the background gradient */
+    /* default value is white */
+    --gradient-top: white;
+
+    /* determines the bottom of the background gradient */
+    /* default value is a shade of orange */
+    --gradient-bottom: fuchsia;
+
+    /* determines the overall hue rotation of the page */
+    /* default value is 0 degrees (deg) */
+    --hue-rotation: 180deg;
+
+    /* determines the opacity of the background overlay (you most often use it for gifs of weather) */
+    /* default value is 10%; if you don't want an overlay you can set it to 0% */
+    --overlay-opacity: 100%;
+}
+
+/* that's all the variables i made, let me know if you want more but... */
+/* you can also do it yourself! */
+/* for example, setting the default text color */
+body {
+    color: lime;
+}
+
+/* at some point i may make a json and a script for automating seasonal stuff if you want */
+/* that'd make it easier to do overlays and changing the darcy wave gif */
