@@ -1,5 +1,3 @@
-import seasons
-
 import uvicorn
 import logging
 
@@ -11,141 +9,98 @@ from bs4 import BeautifulSoup
 
 import json
 import os
+from urllib.parse import urljoin, urlsplit, urlunsplit
 
 from pathlib import Path
 
 PORT = 2444
+SITE = Path("./site")
 
 server = FastAPI()
 
-ASSETS = Path("./assets")
-SITE = Path("./site")
+# grab all the stuff
+import importlib, os
+print(os.listdir("./overrides"))
+for module in os.listdir("./overrides"):
+    module = module[:-3]
+    if module.startswith("_"):
+        continue
+    print(f"loading overrides.{module}")
+    modulepath = f"overrides.{module}"
 
-@server.get("/shared/css/style.css")
-def get_style():
-    BASE_STYLE = (ASSETS / "css/style.css").read_text(encoding="utf-8")
+    imported = importlib.import_module(modulepath)
 
-    SEASONS_BASE = (ASSETS / "seasons/seasonsbase.css").read_text(encoding="utf-8")
+    if hasattr(imported, "router"):
+        server.include_router(imported.router)
+    if hasattr(imported, "dowithserver"):
+        imported.dowithserver(server)
 
-    APPLYING = []
-    for css in seasons.getseasondata()["css"]:
-        APPLYING.append(
-            (ASSETS / f"seasons/css/{css}").read_text(encoding="utf-8")
-        )
+# the goal is to expand all the scripts and css so it's loaded instantly
+# higher bandwidth but it should probably be fine + looks/feels better
+@server.middleware("http")
+async def preprocessor(request:Request, call_next):
+    res = await call_next(request)
+    if not "text/html" in res.headers.get("content-type", ""):
+        return res
 
-    css = f"""{BASE_STYLE}
+    body_chunks = [chunk async for chunk in res.body_iterator]
+    raw_html = b"".join(body_chunks).decode("utf-8")
 
-@layer seasonbase {{
-    {SEASONS_BASE}
-}}
+    # print(raw_html)
 
-@layer season {{
-    {"\n".join(APPLYING)}
-}}
-"""
+    headers = dict(res.headers)
+    headers.pop("content-length", None)
 
-    return Response(css, media_type="text/css")
+    soup = BeautifulSoup(raw_html, "html.parser")
 
-@server.get("/home")
-def get_home_noslash():
-    return RedirectResponse("/home/") 
+    baseurl = str(request.url)
 
-@server.get("/home/")
-def get_home():
-    homepage = (SITE / "home/index.html").read_text(encoding="utf-8")
+    scripts = soup.find_all("script", src=True)
+    print(scripts)
+    for script in soup.find_all("script", src=True):
+        print(script)
+        if "//" in script["src"]:
+            print("skipping")
+            continue
 
-    soup = BeautifulSoup(homepage, "html.parser")
-    fx = seasons.getseasondata()
+        src = urljoin(baseurl, script["src"])
+        srcparts = urlsplit(src)
+        src = urlunsplit(srcparts._replace(scheme="", netloc=""))
 
-    darcy = soup.find(id="darcy")
-    if not darcy:
-        return HTMLResponse(homepage)
+        script.decompose()
 
-    if "darcyImage" in fx:
-        darcy["src"] = f"img/darcy/{fx["darcyImage"]}"
+        scriptcontent = (SITE / src[1:].replace("\\", "/").split("?")[0]).read_text(encoding="utf-8")
+        print(scriptcontent)
 
-    if "overlayImage" in fx:
-        overlay = soup.find(id="overlay")
-        overlay["src"] = f"img/overlays/{fx["overlayImage"]}" # resolves to root/img????
+        newscript = soup.new_tag("script")
+        newscript.string = scriptcontent
 
-    jingle = soup.new_tag("page-jingle")
-    jingle["volume"] = 0.3
-    if "jingleOverride" in fx:
-        jingle["src"] = f"sound/{fx["jingleOverride"]}"
-    else:
-        jingle["src"] = f"sound/darcys-jingle.mp3"
+        soup.body.append(newscript)
 
-    soup.body.append(jingle)
+    # stylesheets = soup.select("link[rel=\"stylesheet\"]")
+    # print(stylesheets)
+    # for stylesheet in stylesheets:
+    #     href = urljoin(baseurl, stylesheet["href"])
+    #     hrefparts = urlsplit(href)
+    #     href = urlunsplit(hrefparts._replace(scheme="", netloc=""))
 
-    return HTMLResponse(str(soup))
+    #     stylesheet.decompose()
 
-@server.get("/clipoftheweek/clip")
-def get_clip(
-    request:Request,
-    clip:str
-):
-    baseweekdata = {}
-    baseyeardata = {}
+    #     stylecontent = (SITE / href[1:].split("?")[0]).read_text(encoding="utf-8")
+    #     print(stylecontent)
 
-    clipdata = {}
-    with open("./site/clipoftheweek/clips.json") as f:
-        baseweekdata = json.load(f)
+    #     newstyle = soup.new_tag("style")
+    #     newstyle.string = stylecontent
 
-    with open("./site/clipoftheweek/clipsoftheyears.json") as f:
-        baseyeardata |= json.load(f)
+    #     soup.head.append(stylecontent)
 
-    clipdata = baseweekdata | baseyeardata
 
-    with open("site/clipoftheweek/clip.html") as f:
-        html = f.read()
 
-    if not clip in clipdata:
-        # don't even bother injecting just freaking give them the page
-        
-        return HTMLResponse(content=html)
-
-    # otherwise, do the injecting
-    thisclip = clipdata[clip]
-    isyear = clip in baseyeardata
-    
-    soup = BeautifulSoup(html, "html.parser")
-
-    clipmetadata = {
-        "og:type": "video.other",
-
-        "og:site_name": f"CLIP OF THE {"WEEK" if not isyear else "YEAR"}",
-        "og:title": f"{thisclip["week"] if not isyear else thisclip["year"]} - {thisclip["title"]}",
-        "og:description": thisclip["description"],
-
-        "og:video": f"https://donaldani.org/clipoftheweek/videos/{clip}",
-        "og:image": f"https://donaldani.org/clipoftheweek/thumbnails/{thisclip["thumbnail"]}",
-
-        "theme-color": "#000000" if not isyear else "#ff0095"
-    }
-
-    def kaylatag():
-        clipmetadata["theme-color"] = "#ff5b9f"
-    tageffects = {
-        "kayla": kaylatag
-    }
-
-    if "tags" in thisclip:
-        for tag in thisclip["tags"]:
-            if tag in tageffects:
-                tageffects[tag]()
-
-    for prop, value in clipmetadata.items():
-        tag = soup.new_tag(
-            "meta",
-
-            property=prop,
-            content=value
-        )
-
-        soup.head.append(tag)
-
-    return HTMLResponse(
-        content=str(soup)
+    return Response(
+        content=str(soup),
+        status_code=res.status_code,
+        headers=headers,
+        media_type="text/html"
     )
 
 server.mount("/", StaticFiles(directory="site", html=True), name="site")
