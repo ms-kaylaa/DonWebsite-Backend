@@ -4,7 +4,7 @@ import uvicorn
 import logging
 
 from fastapi import FastAPI, Request, Response
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from bs4 import BeautifulSoup
@@ -45,11 +45,13 @@ def get_style():
 """
 
     return Response(css, media_type="text/css")
-    
+
 @server.get("/home")
+def get_home_noslash():
+    return RedirectResponse("/home/") 
+
 @server.get("/home/")
 def get_home():
-    print("hi")
     homepage = (SITE / "home/index.html").read_text(encoding="utf-8")
 
     soup = BeautifulSoup(homepage, "html.parser")
@@ -64,12 +66,11 @@ def get_home():
 
     if "overlayImage" in fx:
         overlay = soup.find(id="overlay")
-        overlay["src"] = f"img/overlays/{fx["overlayImage"]}"
+        overlay["src"] = f"img/overlays/{fx["overlayImage"]}" # resolves to root/img????
 
     jingle = soup.new_tag("page-jingle")
     jingle["volume"] = 0.3
     if "jingleOverride" in fx:
-        # <page-jingle src="sound/darcys-jingle-winter.ogg" volume="0.3"></page-jingle>
         jingle["src"] = f"sound/{fx["jingleOverride"]}"
     else:
         jingle["src"] = f"sound/darcys-jingle.mp3"
