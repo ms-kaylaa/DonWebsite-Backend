@@ -1,4 +1,4 @@
 [submodule "site"]
 	path = site
 	url = https://github.com/DonaldAni/DonWebsite
-	branch = dev
+	branch = main
