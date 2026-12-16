@@ -8,6 +8,7 @@ from pathlib import Path
 router = APIRouter()
 
 SITE = Path("./site")
+ASSETS = Path("./assets")
 
 @router.get("/clipoftheweek")
 def get_cotw_noslash():
@@ -39,6 +40,67 @@ def get_cotw():
     return HTMLResponse(str(soup))
 
 # clip page
+def buildclippage(soup:BeautifulSoup, clip, clipdata, isyear):
+    TITLE = soup.find(id="title")
+    DESCRIPTION = soup.find(id="description")
+
+    CLIP = soup.find(id="clip")
+    CLIP_SOURCE = soup.find(id="clipsrc")
+    FEATURING = soup.find(id="ft")
+
+    TIMEFRAME = soup.find(id="timeframe")
+    TITLE_TIMEFRAME = soup.find(id="title-timeframe")
+    WEEK = soup.find(id="week")
+
+    # tag stuff
+    def kaylatag():
+        color = "#FF5B9F"
+
+        TITLE["style"] = TITLE.get("style", "") + f"color: {color};"
+        DESCRIPTION["style"] = DESCRIPTION.get("style", "") + f"color: {color};"
+    TAG_EFFECTS = {
+        "kayla": kaylatag
+    }
+
+    def processtags():
+        for tag in clipdata["tags"]:
+            if tag in TAG_EFFECTS:
+                TAG_EFFECTS[tag]()
+
+    CLIP_SOURCE["src"] = f"videos/{clip}"
+
+    TITLE.string = clipdata["title"]
+    deschtml = BeautifulSoup(clipdata["description"], "html.parser")
+    DESCRIPTION.clear()
+    DESCRIPTION.append(deschtml)
+
+    if not isyear:
+        WEEK.string = clipdata["week"]
+    else:
+        TITLE_TIMEFRAME.string = "YEAR"
+        TIMEFRAME.string = "year"
+        WEEK.string = clipdata["year"]
+
+        TITLE_TIMEFRAME["class"] = TITLE_TIMEFRAME.get("class", []) + ["coty-gradient", "coty-title"]
+
+    if "tags" in clipdata:
+        processtags()
+
+    if "featuring" in clipdata:
+        for person in clipdata["featuring"]:
+            pfpsrc = f"pfps/{person}.png"
+
+            pfp = soup.new_tag("img")
+
+            pfp["src"] = pfpsrc # wow!
+            pfp["title"] = f"This clip features {person.capitalize()}"
+            pfp["style"] = "image-rendering: pixelated"
+
+            FEATURING.append(pfp)
+    else:
+        FEATURING.decompose()
+
+
 @router.get("/clipoftheweek/clip")
 def get_clip(
     request:Request,
@@ -56,12 +118,12 @@ def get_clip(
 
     clipdata = baseweekdata | baseyeardata
 
-    html = (SITE / "clipoftheweek/clip.html").read_text(encoding="utf-8")
+    html = (ASSETS / "pages/cotw/clip.html").read_text(encoding="utf-8")
 
     if not clip in clipdata:
         # don't even bother injecting just freaking give them the page
-        
-        return HTMLResponse(content=html)
+        notfoundhtml = (ASSETS / "pages/cotw/notfound.html").read_text(encoding="utf-8")
+        return HTMLResponse(content=notfoundhtml)
 
     # otherwise, do the injecting
     thisclip = clipdata[clip]
@@ -82,16 +144,16 @@ def get_clip(
         "theme-color": "#000000" if not isyear else "#ff0095"
     }
 
-    def kaylatag():
+    def kaylatagmeta():
         clipmetadata["theme-color"] = "#ff5b9f"
-    tageffects = {
-        "kayla": kaylatag
+    tagmetaeffects = {
+        "kayla": kaylatagmeta
     }
 
     if "tags" in thisclip:
         for tag in thisclip["tags"]:
-            if tag in tageffects:
-                tageffects[tag]()
+            if tag in tagmetaeffects:
+                tagmetaeffects[tag]()
 
     for prop, value in clipmetadata.items():
         tag = soup.new_tag(
@@ -102,6 +164,9 @@ def get_clip(
         )
 
         soup.head.append(tag)
+
+    # inject actual content. whoa!
+    buildclippage(soup, clip, thisclip, isyear)
 
     return HTMLResponse(
         content=str(soup)

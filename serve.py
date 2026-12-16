@@ -70,7 +70,7 @@ async def preprocessor(request:Request, call_next):
         script.decompose()
 
         scriptcontent = (SITE / src[1:].replace("\\", "/").split("?")[0]).read_text(encoding="utf-8")
-        print(scriptcontent)
+        # print(scriptcontent)
 
         newscript = soup.new_tag("script")
         newscript.string = scriptcontent
