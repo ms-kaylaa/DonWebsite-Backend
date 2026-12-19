@@ -37,6 +37,8 @@ for module in os.listdir("./overrides"):
 
 # the goal is to expand all the scripts and css so it's loaded instantly
 # higher bandwidth but it should probably be fine + looks/feels better
+
+"""
 @server.middleware("http")
 async def preprocessor(request:Request, call_next):
     res = await call_next(request)
@@ -102,6 +104,7 @@ async def preprocessor(request:Request, call_next):
         headers=headers,
         media_type="text/html"
     )
+"""
 
 server.mount("/", StaticFiles(directory="site", html=True), name="site")
 
