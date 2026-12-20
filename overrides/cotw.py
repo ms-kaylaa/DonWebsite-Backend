@@ -5,6 +5,8 @@ from bs4 import BeautifulSoup
 import json
 from pathlib import Path
 
+import subprocess
+
 router = APIRouter()
 
 SITE = Path("./site")
@@ -34,6 +36,19 @@ def get_cotw():
         card["week"] = data["week"]
         card["title"] = data["title"]
         card["goesto"] = clip
+
+        clippath = f"./site/clipoftheweek/videos/{clip}"
+
+        cmd = [
+            "ffprobe", "-v", "quiet", 
+            "-show_format", "-print_format", "json", 
+            clippath
+        ]
+        
+        rawoutput = subprocess.check_output(cmd)
+        output = json.loads(rawoutput)
+        duration = output["format"]["duration"]
+        card["duration"] = duration
 
         cardcontainer.append(card)
 

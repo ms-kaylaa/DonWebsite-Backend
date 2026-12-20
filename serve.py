@@ -37,7 +37,6 @@ for module in os.listdir("./overrides"):
 
 # the goal is to expand all the scripts and css so it's loaded instantly
 # higher bandwidth but it should probably be fine + looks/feels better
-
 """
 @server.middleware("http")
 async def preprocessor(request:Request, call_next):
