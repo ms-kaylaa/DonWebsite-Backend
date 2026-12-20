@@ -6,8 +6,11 @@ import json
 from pathlib import Path
 
 import subprocess
+import time
 
 router = APIRouter()
+
+cacheddurations = {}
 
 SITE = Path("./site")
 ASSETS = Path("./assets")
@@ -39,16 +42,25 @@ def get_cotw():
 
         clippath = f"./site/clipoftheweek/videos/{clip}"
 
-        cmd = [
-            "ffprobe", "-v", "quiet", 
-            "-show_format", "-print_format", "json", 
-            clippath
-        ]
+        shouldcache = clip not in cacheddurations or cacheddurations[clip]["expiresat"] < time.time()
+
+        if shouldcache:
+            cmd = [
+                "ffprobe", "-v", "quiet", 
+                "-show_format", "-print_format", "json", 
+                clippath
+            ]
+            
+            rawoutput = subprocess.check_output(cmd)
+            output = json.loads(rawoutput)
+            duration = output["format"]["duration"]
+
+            cacheddurations[clip] = {
+                "duration": duration,
+                "expiresat": time.time() + 60*60*24 # give it a day
+            }
         
-        rawoutput = subprocess.check_output(cmd)
-        output = json.loads(rawoutput)
-        duration = output["format"]["duration"]
-        card["duration"] = duration
+        card["duration"] = cacheddurations[clip]["duration"]
 
         cardcontainer.append(card)
 
