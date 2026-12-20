@@ -16,7 +16,7 @@ from pathlib import Path
 PORT = 2444
 SITE = Path("./site")
 
-server = FastAPI()
+server = FastAPI(openapi_url=None)
 
 # grab all the stuff
 import importlib, os
