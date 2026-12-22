@@ -75,6 +75,7 @@ def buildclippage(soup:BeautifulSoup, clip, clipdata, isyear):
 
     WEBM_SOURCE = soup.find(id="webmsrc")
     MP4_SOURCE = soup.find(id="mp4src")
+    ORIGINAL_SOURCE = soup.find(id="ogsrc")
 
     FEATURING = soup.find(id="ft")
 
@@ -99,6 +100,7 @@ def buildclippage(soup:BeautifulSoup, clip, clipdata, isyear):
 
     WEBM_SOURCE["src"] = f"videos/webm/{clip}.webm"
     MP4_SOURCE["src"] = f"videos/mp4/{clip}.mp4"
+    ORIGINAL_SOURCE["src"] = f"videos/original/{clip}.mp4"
 
     TITLE.string = clipdata["title"]
     deschtml = BeautifulSoup(clipdata["description"], "html.parser")
