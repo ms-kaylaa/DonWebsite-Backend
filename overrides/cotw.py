@@ -40,7 +40,7 @@ def get_cotw():
         card["title"] = data["title"]
         card["goesto"] = clip
 
-        clippath = f"./site/clipoftheweek/videos/{clip}"
+        clippath = f"./site/clipoftheweek/videos/original/{clip}.mp4"
 
         shouldcache = clip not in cacheddurations or cacheddurations[clip]["expiresat"] < time.time()
 
