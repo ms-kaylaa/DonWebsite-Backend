@@ -72,7 +72,10 @@ def buildclippage(soup:BeautifulSoup, clip, clipdata, isyear):
     DESCRIPTION = soup.find(id="description")
 
     CLIP = soup.find(id="clip")
-    CLIP_SOURCE = soup.find(id="clipsrc")
+
+    WEBM_SOURCE = soup.find(id="webmsrc")
+    MP4_SOURCE = soup.find(id="mp4src")
+
     FEATURING = soup.find(id="ft")
 
     TIMEFRAME = soup.find(id="timeframe")
@@ -94,7 +97,8 @@ def buildclippage(soup:BeautifulSoup, clip, clipdata, isyear):
             if tag in TAG_EFFECTS:
                 TAG_EFFECTS[tag]()
 
-    CLIP_SOURCE["src"] = f"videos/{clip}"
+    WEBM_SOURCE["src"] = f"videos/webm/{clip}.webm"
+    MP4_SOURCE["src"] = f"videos/mp4/{clip}.mp4"
 
     TITLE.string = clipdata["title"]
     deschtml = BeautifulSoup(clipdata["description"], "html.parser")
